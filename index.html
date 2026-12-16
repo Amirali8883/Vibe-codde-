@@ -1,0 +1,1576 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#11151b">
+    <meta name="description" content="A self-contained first-person classroom stealth game.">
+    <title>Vibe Coder: El Teach Is Watching</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: "Segoe UI", Arial, sans-serif;
+        background: #11151b;
+        color: #eef0f4;
+        --panel: #1b222b;
+        --line: #39434e;
+        --muted: #a3adb8;
+        --mint: #8fe0bc;
+        --violet: #b7a5ff;
+        --danger: #ff7773;
+        --mono: Consolas, "Courier New", monospace;
+      }
+
+      * { box-sizing: border-box; }
+
+      [hidden] { display: none !important; }
+
+      body {
+        min-height: 100vh;
+        margin: 0;
+        padding: 18px;
+        background:
+          radial-gradient(ellipse at 50% -20%, rgba(87, 107, 124, 0.25), transparent 55%),
+          #11151b;
+      }
+
+      button { font: inherit; }
+      button:focus-visible { outline: 3px solid #e8c77d; outline-offset: 3px; }
+
+      .app { width: min(1200px, 100%); margin: 0 auto; }
+      .topbar, .brand, .tag, .hud, .hud-card, .section-heading, .control-row,
+      .action-button, .audio-control, .status-line, .status-icon, .monitor-titlebar,
+      .yt-meta, .yt-actions, .teams-head, .teams-person, .menu-actions,
+      .danger-label, .page-foot, .score-wrap {
+        display: flex;
+        align-items: center;
+      }
+
+      .topbar, .hud, .status-line, .section-heading, .menu-actions, .danger-label {
+        justify-content: space-between;
+      }
+
+      .topbar { gap: 12px; min-height: 38px; }
+      .brand { gap: 10px; color: #f2f0f8; font: 700 12px var(--mono); letter-spacing: .1em; }
+      .brand-mark {
+        display: grid;
+        width: 30px;
+        height: 30px;
+        place-items: center;
+        border: 1px solid #53675c;
+        border-radius: 9px;
+        background: #27382f;
+        color: var(--mint);
+        font-size: 15px;
+      }
+      .tag {
+        gap: 8px;
+        padding: 7px 10px;
+        border: 1px solid #343d46;
+        border-radius: 999px;
+        color: #c6ccd4;
+        font: 10px var(--mono);
+        letter-spacing: .06em;
+      }
+      .tag-dot, .online-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--mint);
+        box-shadow: 0 0 10px rgba(143, 224, 188, .55);
+      }
+
+      h1 { margin: 0; font-size: clamp(26px, 4vw, 38px); letter-spacing: -.06em; }
+      h1 span { color: var(--mint); }
+      .intro {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 18px;
+        padding: 22px 2px 15px;
+      }
+      .eyebrow {
+        margin: 0 0 6px;
+        color: #97a8b7;
+        font: 10px var(--mono);
+        letter-spacing: .14em;
+      }
+      .intro-copy { margin: 7px 0 0; color: var(--muted); font-size: 13px; }
+      .student-pill {
+        flex: 0 0 auto;
+        padding: 8px 11px;
+        border: 1px solid #3b414a;
+        border-radius: 9px;
+        background: #1b2028;
+        color: #d7d9de;
+        font-size: 11px;
+      }
+
+      .hud {
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+      .hud-card {
+        gap: 10px;
+        min-width: 145px;
+        padding: 9px 12px;
+        border: 1px solid #333d46;
+        border-radius: 10px;
+        background: #1a2028;
+      }
+      .hud-card small, .hud-card strong { display: block; }
+      .hud-card small { color: #8f9ba6; font: 9px var(--mono); letter-spacing: .08em; }
+      .hud-card strong { margin-top: 2px; color: #f0f1f3; font: 700 19px var(--mono); }
+      .score-icon { color: #f1ca68; font-size: 18px; }
+      .high-icon { color: var(--violet); font-size: 17px; }
+      .danger-card { flex: 1; min-width: 160px; display: block; }
+      .danger-label { gap: 10px; color: #aeb8c2; font: 9px var(--mono); letter-spacing: .08em; }
+      .danger-label strong { margin: 0; color: #c5d0d7; font: 9px var(--mono); }
+      .danger-track {
+        overflow: hidden;
+        height: 7px;
+        margin-top: 8px;
+        border-radius: 99px;
+        background: #303943;
+      }
+      .danger-fill {
+        width: 0;
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, #71d6a6, #edc36a, #ff716f);
+        box-shadow: 0 0 12px rgba(255, 113, 111, .36);
+        transition: width 180ms linear;
+      }
+      .audio-control {
+        justify-content: center;
+        gap: 7px;
+        min-height: 42px;
+        padding: 0 11px;
+        border: 1px solid #3b454f;
+        border-radius: 9px;
+        background: #1a2028;
+        color: #c4cbd2;
+        cursor: pointer;
+        font-size: 11px;
+      }
+      .audio-control[aria-pressed="false"] { color: #87929d; }
+
+      .status-line {
+        gap: 10px;
+        min-height: 40px;
+        margin-bottom: 10px;
+        padding: 8px 11px;
+        border: 1px solid #38434b;
+        border-radius: 9px;
+        background: #202a31;
+        color: #d9e2e4;
+        font-size: 11px;
+      }
+      .status-copy { display: flex; align-items: center; gap: 8px; min-width: 0; }
+      .status-copy strong { color: #ecf1f0; }
+      .status-copy span { color: #aebbc0; }
+      .status-icon {
+        flex: 0 0 24px;
+        width: 24px;
+        height: 24px;
+        justify-content: center;
+        border-radius: 7px;
+        background: #30453c;
+        color: var(--mint);
+      }
+      .status-line[data-tone="danger"] { border-color: #80534f; background: #332523; }
+      .status-line[data-tone="danger"] .status-icon { background: #623734; color: #ffaaa1; }
+      .status-line[data-tone="good"] { border-color: #42644e; background: #202e28; }
+      .storage-note { color: #d9b96f; font-size: 10px; }
+
+      .stage-wrap { position: relative; }
+      .room {
+        --danger: 0;
+        position: relative;
+        height: clamp(390px, 49vw, 570px);
+        overflow: hidden;
+        isolation: isolate;
+        border: 1px solid #545b60;
+        border-radius: 14px;
+        background: #c6cbd0;
+        box-shadow: 0 20px 55px rgba(0, 0, 0, .35);
+      }
+      .room-wall {
+        position: absolute;
+        inset: 0 0 25%;
+        background:
+          linear-gradient(180deg, rgba(255,255,255,.15), transparent 30%),
+          linear-gradient(90deg, #c8cdd0, #e0e1dc 45%, #cbd0d1);
+      }
+      .ceiling {
+        position: absolute;
+        z-index: 1;
+        inset: 0 0 auto;
+        height: 17%;
+        background-color: #e6e8e7;
+        background-image:
+          linear-gradient(rgba(99, 110, 117, .25) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(99, 110, 117, .25) 1px, transparent 1px);
+        background-size: 11% 42%;
+        box-shadow: 0 5px 12px rgba(44, 49, 53, .16);
+      }
+      .led-light {
+        position: absolute;
+        top: 16%;
+        left: 18%;
+        width: 10%;
+        height: 22%;
+        border: 5px solid #fafbf7;
+        background: #fffef1;
+        box-shadow: 0 0 18px rgba(255,255,230,.65);
+        transform: skewX(-5deg);
+      }
+      .led-light.two { top: 8%; left: 66%; width: 8%; height: 24%; }
+      .led-light.three { top: 23%; left: 43%; width: 7%; height: 18%; opacity: .8; }
+      .glass-left {
+        position: absolute;
+        top: 18%;
+        left: 0;
+        width: 32%;
+        height: 47%;
+        border: 7px solid #8e999c;
+        border-left: 0;
+        background:
+          linear-gradient(90deg, rgba(232,241,241,.76), rgba(207,222,224,.78)),
+          repeating-linear-gradient(0deg, transparent 0 28px, rgba(123,143,148,.22) 29px 31px);
+        box-shadow: inset 0 0 18px rgba(58,74,78,.2);
+      }
+      .glass-left::before, .glass-left::after {
+        position: absolute;
+        content: "";
+        background: rgba(106,122,127,.56);
+      }
+      .glass-left::before { top: 0; bottom: 0; left: 48%; width: 5px; }
+      .glass-left::after { top: 52%; right: 0; left: 0; height: 4px; }
+      .back-blinds {
+        position: absolute;
+        top: 16%;
+        right: 4%;
+        width: 39%;
+        height: 39%;
+        border: 7px solid #aeb7b8;
+        background:
+          repeating-linear-gradient(90deg, rgba(72,91,99,.58) 0 3px, rgba(232,237,235,.78) 3px 14px),
+          #dce1df;
+        box-shadow: inset 0 0 0 2px rgba(255,255,255,.4);
+      }
+      .door {
+        position: absolute;
+        top: 19%;
+        right: 0;
+        width: 13%;
+        height: 47%;
+        border-left: 9px solid #68757b;
+        background: linear-gradient(90deg, rgba(228,235,233,.55), rgba(162,177,181,.8));
+      }
+      .door::after {
+        position: absolute;
+        top: 56%;
+        left: 16%;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #657079;
+        content: "";
+      }
+      .whiteboard {
+        position: absolute;
+        z-index: 2;
+        top: 23%;
+        left: 3%;
+        width: 23%;
+        height: 28%;
+        padding: 7px;
+        border: 7px solid #a7aa9f;
+        border-bottom-width: 10px;
+        border-radius: 3px;
+        background: #f0f0e9;
+        box-shadow: 0 7px 12px rgba(35,42,45,.22);
+        transform: rotate(-1.3deg);
+      }
+      .whiteboard-title { color: #81898b; font: 8px var(--mono); letter-spacing: .08em; }
+      .doodle { width: 100%; height: 78%; }
+      .board-legs {
+        position: absolute;
+        right: 16%;
+        bottom: -34%;
+        left: 16%;
+        height: 34%;
+        border-right: 4px solid #777e7a;
+        border-left: 4px solid #777e7a;
+        background: linear-gradient(180deg, transparent 55%, #8b918c 57% 63%, transparent 65%);
+      }
+      .glass-shadow {
+        position: absolute;
+        z-index: 3;
+        top: 24%;
+        left: 23%;
+        width: 5%;
+        height: 29%;
+        opacity: .09;
+        transition: left 1.2s ease, opacity 300ms ease, transform 1.2s ease;
+        transform: scale(.64);
+      }
+      .glass-shadow .shadow-head, .glass-shadow .shadow-body { background: #20282d; }
+      .shadow-head { width: 35%; height: 21%; margin: 0 auto; border-radius: 50%; }
+      .shadow-body { width: 70%; height: 66%; margin: -2% auto 0; border-radius: 38% 38% 8% 8%; }
+      .room[data-teacher="approach"] .glass-shadow,
+      .room[data-teacher="inspect"] .glass-shadow,
+      .room[data-teacher="suspicious"] .glass-shadow {
+        left: 52%;
+        opacity: .72;
+        transform: scale(1.05);
+      }
+      .room[data-teacher="approval"] .glass-shadow { left: 74%; opacity: .3; }
+
+      .monitor-arm {
+        position: absolute;
+        z-index: 3;
+        top: 39%;
+        left: 47%;
+        width: 6%;
+        height: 26%;
+      }
+      .arm-post {
+        position: absolute;
+        top: 5%;
+        left: 46%;
+        width: 11%;
+        height: 90%;
+        border: 3px solid #444d52;
+        border-radius: 8px;
+        background: linear-gradient(90deg, #6b7478, #333b3f);
+      }
+      .arm-bar {
+        position: absolute;
+        top: 18%;
+        left: -46%;
+        width: 95%;
+        height: 10%;
+        border: 3px solid #444c50;
+        border-radius: 8px;
+        background: #737c80;
+        transform: rotate(-8deg);
+      }
+      .arm-base {
+        position: absolute;
+        bottom: 0;
+        left: 23%;
+        width: 54%;
+        height: 18%;
+        border-radius: 4px;
+        background: #343c40;
+      }
+      .monitor-rig {
+        position: absolute;
+        z-index: 5;
+        top: 31%;
+        left: 13%;
+        display: grid;
+        grid-template-columns: 1.03fr 1fr;
+        gap: 1%;
+        width: 76%;
+        height: 41%;
+        perspective: 900px;
+      }
+      .monitor {
+        position: relative;
+        min-width: 0;
+        padding: 8px 8px 17px;
+        border: 7px solid #101316;
+        border-bottom-width: 12px;
+        border-radius: 7px 7px 3px 3px;
+        background: #111417;
+        box-shadow: 0 12px 20px rgba(0,0,0,.4), inset 0 0 0 1px #34393d;
+        transition: transform 170ms ease, box-shadow 170ms ease;
+      }
+      .monitor.is-switching { transform: scale(1.012); box-shadow: 0 0 0 2px rgba(143,224,188,.62), 0 12px 20px rgba(0,0,0,.4); }
+      .monitor-left { transform: rotateY(2deg); }
+      .monitor-right { transform: rotateY(-2deg); }
+      .monitor::after {
+        position: absolute;
+        bottom: -9px;
+        left: 43%;
+        width: 14%;
+        height: 3px;
+        border-radius: 5px;
+        background: #50575a;
+        content: "";
+      }
+      .monitor-logo {
+        position: absolute;
+        right: 7px;
+        bottom: 2px;
+        color: #8c9395;
+        font: 6px var(--mono);
+        letter-spacing: .02em;
+      }
+      .screen {
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+        border-radius: 2px;
+        background: #111821;
+        color: #e6e8ec;
+        font-size: clamp(8px, .92vw, 12px);
+      }
+      .screen[hidden] { display: none !important; }
+      .monitor-titlebar {
+        justify-content: space-between;
+        gap: 5px;
+        min-height: 20px;
+        padding: 3px 6px;
+        background: rgba(0,0,0,.25);
+        color: #c4cbd1;
+        font: 700 8px var(--mono);
+        letter-spacing: .03em;
+      }
+      .screen-app { height: 100%; }
+      .game-screen {
+        display: flex;
+        flex-direction: column;
+        padding: 5px;
+        background:
+          radial-gradient(ellipse at 50% 80%, rgba(61,101,142,.3), transparent 62%),
+          #101a29;
+      }
+      .game-banner {
+        display: flex;
+        justify-content: space-between;
+        color: #b8c2d0;
+        font: 8px var(--mono);
+      }
+      .game-world {
+        position: relative;
+        flex: 1;
+        min-height: 38px;
+        overflow: hidden;
+        margin: 5px 0;
+        border: 1px solid #30445a;
+        border-radius: 4px;
+        background:
+          linear-gradient(180deg, transparent 74%, rgba(154,203,227,.18) 75% 77%, transparent 78%),
+          radial-gradient(ellipse at 50% 100%, #293859, #101a29 65%);
+      }
+      .game-world::after {
+        position: absolute;
+        right: 0;
+        bottom: 17%;
+        left: 0;
+        height: 2px;
+        background: #819ee8;
+        content: "";
+        opacity: .7;
+      }
+      .pixel-star {
+        position: absolute;
+        color: #ffd76f;
+        text-shadow: 0 0 8px #fbc969;
+        animation: float-star 1.5s ease-in-out infinite alternate;
+      }
+      .pixel-star.one { top: 18%; left: 19%; }
+      .pixel-star.two { top: 45%; left: 69%; animation-delay: -.6s; }
+      .pixel-star.three { top: 11%; left: 82%; animation-delay: -.9s; }
+      .rocket {
+        position: absolute;
+        bottom: 17%;
+        left: 48%;
+        font-size: 25px;
+        transform: translateX(-50%);
+        transition: bottom 180ms ease;
+      }
+      .room[data-teacher="approach"] .rocket,
+      .room[data-teacher="inspect"] .rocket { animation: rocket-bob .25s infinite alternate; }
+      .enemy {
+        position: absolute;
+        top: 43%;
+        left: 40%;
+        font-size: 14px;
+        animation: drift 2.4s ease-in-out infinite alternate;
+      }
+      .enemy.two { top: 22%; left: 58%; animation-delay: -1s; }
+      .blast-button, .skip-button {
+        min-height: 25px;
+        padding: 4px 8px;
+        border: 1px solid #4d667d;
+        border-radius: 5px;
+        background: #263d53;
+        color: #eaf3ff;
+        cursor: pointer;
+        font: 700 8px var(--mono);
+      }
+      .blast-button:hover, .skip-button:hover { background: #36546e; }
+      .game-hint { margin: 4px 0 0; color: #91a2b3; font-size: 7px; text-align: center; }
+
+      .code-screen {
+        background: #151a22;
+        font-family: var(--mono);
+      }
+      .code-titlebar { background: #232a34; }
+      .code-layout { display: grid; grid-template-columns: 22% 1fr; height: calc(100% - 20px); }
+      .file-tree { padding: 8px 4px; border-right: 1px solid #303842; color: #9aa6b2; font-size: 7px; }
+      .file-tree b { display: block; margin-bottom: 6px; color: #c4cbd2; }
+      .file-tree span { display: block; margin: 4px 0; }
+      .code-editor { overflow: hidden; padding: 8px 7px; color: #d3dae0; font-size: clamp(7px, .78vw, 10px); line-height: 1.55; }
+      .code-editor .comment { color: #7d8c99; }
+      .code-editor .kw { color: #c79bff; }
+      .code-editor .str { color: #9bd69e; }
+      .code-editor .num { color: #f5cb78; }
+      .typed-output { margin-top: 5px; color: #e9d08a; overflow-wrap: anywhere; white-space: pre-wrap; }
+      .cursor { display: inline-block; width: 6px; height: 12px; vertical-align: -2px; background: #b8a7ff; animation: blink 1s steps(2) infinite; }
+      .editor-footer { position: absolute; right: 13px; bottom: 5px; left: 12px; display: flex; justify-content: space-between; color: #94a1ac; font: 6px var(--mono); }
+
+      .youtube-screen { display: flex; flex-direction: column; padding: 6px; background: #151719; }
+      .yt-logo { color: #f2f3f4; font-weight: 800; }
+      .yt-logo b { margin-right: 4px; padding: 1px 5px; border-radius: 4px; background: #f2484c; color: white; }
+      .yt-video {
+        position: relative;
+        display: grid;
+        flex: 1;
+        min-height: 42px;
+        place-items: center;
+        overflow: hidden;
+        margin-top: 5px;
+        border-radius: 4px;
+        background: linear-gradient(135deg, #31456d, #745087 56%, #ef956c);
+      }
+      .yt-video[data-scene="1"] { background: linear-gradient(135deg, #13485a, #43a891 55%, #f2cc7a); }
+      .yt-video[data-scene="2"] { background: linear-gradient(135deg, #31264d, #b44f77 60%, #f7bd78); }
+      .yt-art { font-size: clamp(24px, 4vw, 50px); filter: drop-shadow(0 5px 8px rgba(0,0,0,.45)); animation: thumb-float 2s ease-in-out infinite alternate; }
+      .yt-play {
+        position: absolute;
+        display: grid;
+        width: 32px;
+        height: 23px;
+        place-items: center;
+        border-radius: 8px;
+        background: rgba(0,0,0,.72);
+        color: white;
+        font-size: 11px;
+      }
+      .yt-progress { height: 3px; margin-top: 5px; background: #555; }
+      .yt-progress span { display: block; width: 0; height: 100%; background: #f14d50; }
+      .yt-caption { min-height: 20px; margin: 4px 0 1px; overflow: hidden; color: #e5e7e9; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
+      .yt-meta { justify-content: space-between; gap: 4px; color: #9ba2a7; font-size: 7px; }
+      .yt-actions { justify-content: space-between; gap: 4px; margin-top: 5px; }
+
+      .teams-screen { display: flex; flex-direction: column; background: #191923; }
+      .teams-head { justify-content: space-between; padding: 5px 7px; background: #242435; color: #ecebfa; font: 700 8px var(--mono); }
+      .teams-body { display: grid; grid-template-columns: 23% 1fr; flex: 1; min-height: 0; }
+      .teams-nav { padding: 7px 4px; background: #20202d; color: #a7a5ba; font-size: 7px; }
+      .teams-nav span { display: block; margin: 6px 0; }
+      .teams-main { display: flex; min-width: 0; flex-direction: column; padding: 6px; }
+      .teams-channel { margin-bottom: 5px; color: #d6d5e4; font-size: 8px; font-weight: 700; }
+      .teams-messages { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+      .teams-msg { padding: 4px; border: 1px solid #343449; border-radius: 4px; background: #252536; color: #c8c7d8; font-size: 7px; }
+      .teams-msg b { display: block; margin-bottom: 2px; color: #c4aaff; }
+      .call-grid { display: grid; grid-template-columns: 1fr 1fr; flex: 1; gap: 4px; min-height: 0; margin-top: 5px; }
+      .call-person { display: grid; min-height: 23px; place-items: center; border: 1px solid #414052; border-radius: 4px; background: linear-gradient(145deg, #424052, #282738); color: #e5dff2; font-size: 17px; }
+      .call-person:nth-child(2) { background: linear-gradient(145deg, #465d5b, #293a40); }
+      .call-person:nth-child(3) { background: linear-gradient(145deg, #596179, #2d3041); }
+      .call-person:nth-child(4) { background: linear-gradient(145deg, #66544e, #39343a); }
+      .call-status { margin-top: 4px; color: #9ba5a9; font-size: 6px; }
+
+      .desk {
+        position: absolute;
+        z-index: 6;
+        right: -3%;
+        bottom: -1%;
+        left: -3%;
+        height: 30%;
+        border-top: 8px solid #d5d5cf;
+        background:
+          linear-gradient(180deg, rgba(255,255,255,.15), transparent 20%),
+          repeating-linear-gradient(95deg, rgba(104,111,111,.08) 0 2px, transparent 2px 24px),
+          linear-gradient(130deg, #a5a9a7, #727a7c 58%, #9da2a0);
+        box-shadow: 0 -12px 24px rgba(37,43,47,.2);
+      }
+      .keyboard {
+        position: absolute;
+        top: 16%;
+        left: 36%;
+        width: 32%;
+        height: 47%;
+        padding: 5px;
+        border: 2px solid #262c30;
+        border-radius: 7px;
+        background: linear-gradient(#343b3e, #191e22);
+        box-shadow: 0 7px 10px rgba(0,0,0,.35);
+        transform: perspective(220px) rotateX(14deg);
+      }
+      .key-row { display: flex; justify-content: center; gap: 2px; height: 25%; margin-bottom: 2px; }
+      .key-row span { flex: 1; min-width: 0; border: 1px solid #51595d; border-radius: 2px; background: linear-gradient(#51585b, #333a3e); box-shadow: 0 1px 1px #111; }
+      .key-row .space-key { flex: 5; }
+      .mouse {
+        position: absolute;
+        top: 25%;
+        right: 20%;
+        width: 7%;
+        height: 37%;
+        border: 2px solid #252b2f;
+        border-radius: 50% 50% 45% 45%;
+        background: linear-gradient(90deg, #343a3d, #111619);
+        box-shadow: 0 6px 10px rgba(0,0,0,.3);
+      }
+      .mouse::before { position: absolute; top: 4px; left: 50%; width: 1px; height: 35%; background: #6a7275; content: ""; }
+      .desk-edge { position: absolute; right: 0; bottom: 0; left: 0; height: 8%; background: #555d60; }
+
+      .teacher {
+        position: absolute;
+        z-index: 7;
+        top: 10%;
+        left: 64%;
+        width: 8%;
+        opacity: 0;
+        pointer-events: none;
+        transform: translateX(-50%) scale(.6);
+        transform-origin: center top;
+        transition: left 6.4s cubic-bezier(.36,.04,.64,1), top 6.4s ease, width 6.4s ease, opacity 300ms ease, transform 6.4s ease;
+      }
+      .teacher-head {
+        position: relative;
+        z-index: 2;
+        width: 42%;
+        aspect-ratio: 1;
+        margin: 0 auto -4%;
+        border: 2px solid #51433d;
+        border-radius: 48% 48% 44% 44%;
+        background: #c99c7e;
+        box-shadow: inset 0 8px 0 #34353a;
+      }
+      .teacher-head::before {
+        position: absolute;
+        top: 53%;
+        left: 23%;
+        width: 8px;
+        height: 4px;
+        border-radius: 50%;
+        background: #252629;
+        box-shadow: 20px 0 #252629;
+        content: "";
+      }
+      .teacher-head::after {
+        position: absolute;
+        top: 73%;
+        left: 38%;
+        width: 25%;
+        height: 2px;
+        border-radius: 3px;
+        background: #754d48;
+        content: "";
+      }
+      .teacher-body {
+        position: relative;
+        width: 100%;
+        height: 250px;
+        border: 3px solid #3b4c58;
+        border-radius: 38% 38% 8% 8%;
+        background: linear-gradient(90deg, #445766, #657889 48%, #3b4c58);
+        box-shadow: 0 10px 20px rgba(0,0,0,.38);
+        transform-origin: top center;
+      }
+      .teacher-body::before, .teacher-body::after {
+        position: absolute;
+        top: 8%;
+        width: 19%;
+        height: 53%;
+        border: 3px solid #493e38;
+        border-radius: 14px;
+        background: #c99c7e;
+        content: "";
+      }
+      .teacher-body::before { left: -13%; transform: rotate(12deg); }
+      .teacher-body::after { right: -13%; transform: rotate(-12deg); }
+      .teacher-tag {
+        position: absolute;
+        top: -22px;
+        left: 50%;
+        padding: 4px 7px;
+        border: 1px solid #cf856e;
+        border-radius: 5px;
+        background: #382d31;
+        color: #ffc0a5;
+        font: 8px var(--mono);
+        white-space: nowrap;
+        transform: translateX(-50%);
+      }
+      .room[data-teacher="approach"] .teacher,
+      .room[data-teacher="inspect"] .teacher,
+      .room[data-teacher="suspicious"] .teacher {
+        top: 14%;
+        left: 53%;
+        width: 23%;
+        opacity: 1;
+        transform: translateX(-50%) scale(1);
+      }
+      .room[data-teacher="approach"] .teacher-body { animation: walk-bob .42s ease-in-out infinite alternate; }
+      .room[data-teacher="inspect"] .teacher-body,
+      .room[data-teacher="suspicious"] .teacher-body { animation: lean-in .7s ease-in-out infinite alternate; }
+      .room[data-teacher="approval"] .teacher {
+        top: 11%;
+        left: 75%;
+        width: 11%;
+        opacity: .55;
+        transform: translateX(-50%) scale(.65);
+        transition-duration: 1.3s;
+      }
+      .room[data-teacher="approval"] .teacher-head { animation: approval-nod .34s ease-in-out 3; }
+
+      .look-panel {
+        position: absolute;
+        z-index: 12;
+        top: 8%;
+        right: 3%;
+        width: min(210px, 35%);
+        padding: 10px;
+        border: 1px solid rgba(220,233,238,.64);
+        border-radius: 9px;
+        background: rgba(26,35,41,.88);
+        color: #edf2f2;
+        box-shadow: 0 8px 20px rgba(0,0,0,.3);
+      }
+      .look-panel strong { display: block; margin-bottom: 4px; color: #b5d8d1; font: 9px var(--mono); }
+      .look-panel span { font-size: 10px; line-height: 1.4; }
+      .room[data-looking="true"] { box-shadow: inset 0 0 0 4px rgba(159,222,208,.42); }
+      .room[data-teacher="approach"] .monitor,
+      .room[data-teacher="inspect"] .monitor,
+      .room[data-teacher="suspicious"] .monitor { animation: monitor-vibe .65s ease-in-out infinite alternate; }
+
+      .control-row {
+        flex-wrap: wrap;
+        gap: 9px;
+        padding: 11px 0 0;
+      }
+      .action-button {
+        justify-content: center;
+        gap: 8px;
+        min-height: 42px;
+        padding: 8px 12px;
+        border: 1px solid #3a454e;
+        border-radius: 8px;
+        background: #202830;
+        color: #e6eaed;
+        cursor: pointer;
+        font-size: 11px;
+        transition: transform 120ms ease, background 120ms ease, border-color 120ms ease;
+      }
+      .action-button:hover:not(:disabled) { transform: translateY(-1px); border-color: #74838e; background: #29343d; }
+      .action-button:active:not(:disabled) { transform: translateY(1px); }
+      .action-button:disabled { opacity: .45; cursor: not-allowed; }
+      .action-button .keycap {
+        padding: 2px 5px;
+        border: 1px solid #59636b;
+        border-radius: 4px;
+        background: #13191e;
+        color: #cbd3d9;
+        font: 9px var(--mono);
+      }
+      .look-button { margin-left: auto; border-color: #647d77; background: #233831; }
+      .control-help { width: 100%; color: #89959e; font: 9px var(--mono); line-height: 1.5; text-align: right; }
+      .page-foot { justify-content: space-between; gap: 10px; padding: 13px 2px 0; color: #76828c; font: 9px var(--mono); }
+
+      .overlay {
+        position: absolute;
+        z-index: 20;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        padding: 18px;
+        border-radius: 14px;
+        background: rgba(12,16,20,.78);
+        backdrop-filter: blur(5px);
+      }
+      .menu-card {
+        width: min(480px, 100%);
+        padding: 22px;
+        border: 1px solid #53616b;
+        border-radius: 14px;
+        background: linear-gradient(150deg, #242e36, #171d23);
+        box-shadow: 0 20px 60px rgba(0,0,0,.55);
+      }
+      .menu-card h2 { margin: 0; font-size: 24px; letter-spacing: -.04em; }
+      .menu-card p { color: #b4c0c6; font-size: 12px; line-height: 1.55; }
+      .instruction-list { display: grid; gap: 7px; margin: 14px 0; padding: 0; list-style: none; }
+      .instruction-list li { display: flex; gap: 8px; color: #d0d7db; font-size: 11px; line-height: 1.45; }
+      .instruction-list b { flex: 0 0 50px; color: #b9e8d0; font: 700 10px var(--mono); }
+      .menu-actions { gap: 10px; margin-top: 13px; }
+      .primary-button {
+        min-height: 43px;
+        padding: 0 17px;
+        border: 1px solid #84d9b2;
+        border-radius: 8px;
+        background: #4a9d77;
+        color: #071d14;
+        cursor: pointer;
+        font: 800 11px var(--mono);
+        letter-spacing: .04em;
+      }
+      .primary-button:hover { background: #65b88f; }
+      .menu-note { color: #87959b !important; font-size: 10px !important; }
+      .result-score { color: #f5d276; font: 800 30px var(--mono); }
+      .result-score small { color: #9daab1; font: 10px var(--mono); }
+      .result-badge { display: inline-block; margin-bottom: 8px; color: #ffaaa1; font: 9px var(--mono); letter-spacing: .12em; }
+      .result-badge.good { color: var(--mint); }
+
+      @keyframes float-star { to { transform: translateY(-5px) rotate(12deg); } }
+      @keyframes drift { to { transform: translate(22px,-7px) rotate(12deg); } }
+      @keyframes rocket-bob { to { transform: translate(-50%,-6px) rotate(5deg); } }
+      @keyframes thumb-float { to { transform: translateY(-5px) rotate(3deg); } }
+      @keyframes blink { 50% { opacity: 0; } }
+      @keyframes walk-bob { to { transform: translateY(4px) rotate(1deg); } }
+      @keyframes lean-in { to { transform: rotate(-2deg) translateY(4px); } }
+      @keyframes approval-nod { 50% { transform: rotate(7deg) translateY(3px); } }
+      @keyframes monitor-vibe { to { transform: translateX(1px) rotate(.2deg); } }
+
+      @media (max-width: 700px) {
+        body { padding: 12px; }
+        .intro { padding-top: 17px; }
+        .intro-copy { max-width: 300px; font-size: 11px; }
+        .room { height: 410px; }
+        .whiteboard { top: 21%; left: 2%; width: 24%; height: 23%; padding: 5px; }
+        .monitor-rig { top: 33%; left: 3%; width: 94%; height: 38%; gap: 1%; }
+        .monitor { padding: 5px 4px 14px; border-width: 5px; border-bottom-width: 10px; }
+        .screen { font-size: 8px; }
+        .monitor-titlebar { min-height: 17px; padding: 2px 3px; font-size: 7px; }
+        .game-screen, .youtube-screen { padding: 4px; }
+        .code-editor { padding: 5px 4px; font-size: 7px; }
+        .file-tree { font-size: 6px; }
+        .teacher-body { height: 210px; }
+        .room[data-teacher="approach"] .teacher,
+        .room[data-teacher="inspect"] .teacher,
+        .room[data-teacher="suspicious"] .teacher { width: 26%; }
+        .control-help { text-align: left; }
+      }
+      @media (max-width: 480px) {
+        body { padding: 9px; }
+        .topbar { align-items: flex-start; }
+        .brand { font-size: 10px; }
+        .tag { padding: 6px 7px; font-size: 8px; }
+        .intro { align-items: flex-start; }
+        .student-pill { padding: 7px; font-size: 9px; }
+        .hud { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; }
+        .hud-card { min-width: 0; padding: 7px; gap: 6px; }
+        .hud-card strong { font-size: 16px; }
+        .hud-card small { font-size: 7px; }
+        .danger-card { grid-column: 1 / 3; grid-row: 2; }
+        .audio-control { grid-column: 3; grid-row: 2; min-height: 35px; padding: 0 7px; font-size: 9px; }
+        .status-line { align-items: flex-start; font-size: 10px; }
+        .status-copy { align-items: flex-start; flex-direction: column; gap: 2px; }
+        .room { height: 365px; }
+        .glass-left { width: 32%; height: 40%; }
+        .back-blinds { top: 15%; width: 44%; height: 32%; }
+        .whiteboard { top: 19%; width: 25%; height: 21%; }
+        .monitor-rig { top: 32%; left: 2%; width: 96%; height: 37%; }
+        .monitor { padding: 4px 3px 13px; border-width: 4px; border-bottom-width: 9px; }
+        .monitor-titlebar { min-height: 15px; font-size: 6px; }
+        .monitor-logo { font-size: 5px; }
+        .youtube-screen { padding: 3px; }
+        .yt-caption { font-size: 7px; }
+        .yt-meta { font-size: 6px; }
+        .teams-nav { font-size: 6px; }
+        .teams-msg { font-size: 6px; }
+        .teacher-body { height: 180px; }
+        .teacher-tag { top: -17px; font-size: 7px; }
+        .look-panel { top: 3%; right: 2%; width: 43%; padding: 7px; }
+        .look-panel span { font-size: 9px; }
+        .desk { height: 34%; }
+        .keyboard { top: 21%; width: 42%; left: 28%; }
+        .mouse { right: 13%; }
+        .control-row { gap: 6px; }
+        .action-button { flex: 1 1 calc(50% - 6px); min-height: 39px; padding: 6px; font-size: 9px; }
+        .look-button { margin-left: 0; }
+        .control-help { font-size: 8px; }
+        .page-foot { font-size: 7px; }
+        .menu-card { padding: 16px; }
+        .menu-card h2 { font-size: 21px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <header class="topbar">
+        <div class="brand"><span class="brand-mark" aria-hidden="true">&lt;/&gt;</span><span>VIBE BYTE <span style="color:#8fe0bc">LAB</span></span></div>
+        <span class="tag"><span class="tag-dot"></span> IT CLASS · PERIOD 1</span>
+      </header>
+
+      <section class="intro">
+        <div>
+          <p class="eyebrow">FIRST-PERSON CLASSROOM STEALTH</p>
+          <h1>VIBE <span>CODER</span></h1>
+          <p class="intro-copy">Two screens. One suspicious teacher. Keep both windows looking like work.</p>
+        </div>
+        <span class="student-pill">PLAYER · F STUDENT</span>
+      </section>
+
+      <section class="hud" aria-label="Game status">
+        <div class="hud-card"><span class="score-icon" aria-hidden="true">✦</span><span><small>CURRENT SCORE</small><strong id="score">0</strong></span></div>
+        <div class="hud-card"><span class="high-icon" aria-hidden="true">◆</span><span><small>HIGH SCORE</small><strong id="high-score">0</strong></span></div>
+        <div class="hud-card danger-card">
+          <div class="danger-label"><span>EL TEACH · FOOTSTEPS</span><strong id="danger-text">DISTANT</strong></div>
+          <div class="danger-track" role="progressbar" aria-label="Teacher danger" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="danger-meter"><div class="danger-fill" id="danger-fill"></div></div>
+        </div>
+        <button class="audio-control" id="sound-button" type="button" aria-pressed="true" aria-label="Toggle footstep sound"><span id="sound-icon">♫</span><span id="sound-label">SOUND</span></button>
+      </section>
+
+      <div class="status-line" id="status-line" data-tone="normal" aria-live="polite">
+        <span class="status-copy"><span class="status-icon" id="status-icon">●</span><strong id="status-title">Class is quiet.</strong><span id="status-message">Keep one eye on the room.</span></span>
+        <span class="storage-note" id="storage-note"></span>
+      </div>
+
+      <section class="stage-wrap" aria-label="First-person classroom">
+        <div class="room" id="room" data-teacher="patrol" data-left="game" data-right="youtube" data-looking="false">
+          <div class="room-wall"></div>
+          <div class="ceiling"><i class="led-light"></i><i class="led-light two"></i><i class="led-light three"></i></div>
+          <div class="glass-left" aria-hidden="true"></div>
+          <div class="back-blinds" aria-hidden="true"></div>
+          <div class="door" aria-hidden="true"></div>
+
+          <div class="whiteboard" aria-label="Rolling whiteboard with a funny marker doodle">
+            <div class="whiteboard-title">TODAY: BE NORMAL</div>
+            <svg class="doodle" viewBox="0 0 140 95" role="img" aria-label="A silly blue alien sketch">
+              <g fill="none" stroke="#3677a5" stroke-linecap="round" stroke-linejoin="round">
+                <path stroke-width="4" d="M56 31 Q42 13 51 9 Q58 6 64 25 Q70 5 78 9 Q85 14 71 31"/>
+                <path stroke-width="3" d="M44 43 Q47 29 67 29 Q87 31 90 45 L86 72 Q80 84 68 84 Q53 82 48 72Z"/>
+                <path stroke-width="3" d="M49 48 Q57 40 63 48 Q58 56 50 53 M72 48 Q80 40 86 48 Q81 56 73 53"/>
+                <path stroke-width="3" d="M59 66 Q67 72 77 65 M48 59 L35 66 L26 61 M88 58 L101 65 L111 58"/>
+                <path stroke-width="3" d="M58 82 L53 92 M77 82 L83 91"/>
+              </g>
+              <circle cx="56" cy="49" r="2" fill="#3677a5"/><circle cx="79" cy="49" r="2" fill="#3677a5"/>
+              <text x="95" y="22" fill="#3677a5" font-size="12" font-family="sans-serif">??</text>
+            </svg>
+            <div class="board-legs"></div>
+          </div>
+
+          <div class="glass-shadow" aria-hidden="true"><div class="shadow-head"></div><div class="shadow-body"></div></div>
+
+          <div class="monitor-arm" aria-hidden="true"><i class="arm-post"></i><i class="arm-bar"></i><i class="arm-base"></i></div>
+          <div class="monitor-rig">
+            <section class="monitor monitor-left" id="left-monitor" aria-label="Left monitor: game or VS Code">
+              <div class="screen" id="left-game">
+                <div class="screen-app game-screen">
+                  <div class="game-banner"><span>BYTE BLASTER</span><span>✦ ✦ ✦</span></div>
+                  <div class="game-world" id="game-world">
+                    <span class="pixel-star one">✦</span><span class="pixel-star two">✦</span><span class="pixel-star three">✦</span>
+                    <span class="enemy">👾</span><span class="enemy two">👾</span><span class="rocket" id="rocket">🚀</span>
+                  </div>
+                  <button class="blast-button" id="blast-button" type="button">BLAST · +5 FUN</button>
+                  <p class="game-hint">Game running · tap BLAST for extra points</p>
+                </div>
+              </div>
+              <div class="screen" id="left-code" hidden>
+                <div class="screen-app code-screen">
+                  <div class="monitor-titlebar code-titlebar"><span>◉ vscode · vibe-coder</span><span>● ● ●</span></div>
+                  <div class="code-layout">
+                    <div class="file-tree"><b>EXPLORER</b><span>▾ src</span><span>▸ game.js</span><span>▸ style.css</span><span>▸ README</span></div>
+                    <div class="code-editor">
+                      <div><span class="comment">// Ship small. Debug often.</span></div>
+                      <div><span class="kw">function</span> <span class="str">buildSomethingCool</span>() {</div>
+                      <div>&nbsp;&nbsp;<span class="kw">const</span> vibes = <span class="str">"excellent"</span>;</div>
+                      <div>&nbsp;&nbsp;<span class="kw">return</span> vibes;</div>
+                      <div>}</div>
+                      <div class="typed-output" id="typed-output"></div><span class="cursor" aria-hidden="true"></span>
+                    </div>
+                  </div>
+                  <div class="editor-footer"><span>main · JavaScript</span><span id="typing-count">READY</span></div>
+                </div>
+              </div>
+              <span class="monitor-logo">Lenovo · ThinkVision</span>
+            </section>
+
+            <section class="monitor monitor-right" id="right-monitor" aria-label="Right monitor: YouTube or Teams">
+              <div class="screen" id="right-youtube">
+                <div class="screen-app youtube-screen">
+                  <div class="monitor-titlebar"><span class="yt-logo"><b>▶</b> YouTube</span><span>⌕　⋮</span></div>
+                  <div class="yt-video" id="yt-video" data-scene="0">
+                    <span class="yt-art" id="yt-art" aria-hidden="true">🪐</span><span class="yt-play" aria-hidden="true">▶</span>
+                  </div>
+                  <div class="yt-progress" aria-label="Video progress"><span id="yt-progress"></span></div>
+                  <p class="yt-caption" id="yt-caption">I built a tiny game in IT class...</p>
+                  <div class="yt-meta"><span id="yt-views">42K views · 2 min ago</span><span>👍 98%</span></div>
+                  <div class="yt-actions"><span>▶ NOW PLAYING</span><button class="skip-button" id="skip-video" type="button">NEXT CLIP</button></div>
+                </div>
+              </div>
+              <div class="screen" id="right-teams" hidden>
+                <div class="screen-app teams-screen">
+                  <div class="teams-head"><span>◧ Microsoft Teams</span><span>● 4 in call</span></div>
+                  <div class="teams-body">
+                    <div class="teams-nav"><span>Activity</span><span>Chat</span><span>Teams</span><span>▾ Class 12 IT</span><span># general</span></div>
+                    <div class="teams-main">
+                      <div class="teams-channel"># general · Class 12 IT</div>
+                      <div class="teams-messages">
+                        <div class="teams-msg"><b>Ms. Byte</b>How is the assignment going?</div>
+                        <div class="teams-msg"><b>Sam</b>Almost done with my loop.</div>
+                      </div>
+                      <div class="call-grid" aria-label="Fake class video call">
+                        <div class="call-person">👩🏻‍💻</div><div class="call-person">🧑🏽‍💻</div><div class="call-person">👨🏼‍💻</div><div class="call-person">🧑🏻‍🏫</div>
+                      </div>
+                      <div class="call-status">● Camera on · Class stand-up</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <span class="monitor-logo">Lenovo · ThinkVision</span>
+            </section>
+          </div>
+
+          <div class="teacher" id="teacher" aria-hidden="true">
+            <span class="teacher-tag">EL TEACH</span><div class="teacher-head"></div><div class="teacher-body"></div>
+          </div>
+
+          <div class="desk" aria-hidden="true">
+            <div class="keyboard">
+              <div class="key-row"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+              <div class="key-row"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+              <div class="key-row"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+              <div class="key-row"><span></span><span></span><span></span><span class="space-key"></span><span></span><span></span><span></span></div>
+            </div>
+            <div class="mouse"></div>
+            <div class="desk-edge"></div>
+          </div>
+
+          <div class="look-panel" id="look-panel" hidden aria-live="polite"><strong>QUICK LOOK</strong><span id="look-message">The room is quiet.</span></div>
+        </div>
+
+        <div class="control-row" aria-label="Game controls">
+          <button class="action-button" id="left-toggle" type="button" disabled><span class="keycap">TAB / 1</span><span id="left-toggle-label">Left: Game</span></button>
+          <button class="action-button" id="right-toggle" type="button" disabled><span class="keycap">2 / Q</span><span id="right-toggle-label">Right: YouTube</span></button>
+          <button class="action-button look-button" id="look-button" type="button" disabled><span class="keycap">SPACE / A / D</span><span>LOOK BACK</span></button>
+          <div class="control-help">When VS Code is open, type letters to vibe code. Work on both screens and keep typing when El Teach checks.</div>
+        </div>
+
+        <div class="overlay" id="start-screen">
+          <div class="menu-card">
+            <p class="eyebrow">YOUR DESK · YOUR CHOICE</p>
+            <h2>Class is about to start.</h2>
+            <p>Play on one monitor, watch clips on the other, or act like the model student. El Teach patrols and may walk over without warning.</p>
+            <ul class="instruction-list">
+              <li><b>TAB / 1</b><span>Switch the left monitor between Byte Blaster and VS Code.</span></li>
+              <li><b>2 / Q</b><span>Switch the right monitor between YouTube and the class Teams call.</span></li>
+              <li><b>SPACE / A / D</b><span>Take a quick look toward the door. It doesn't pause the class.</span></li>
+              <li><b>TYPE</b><span>When VS Code is open, letters make you look busy. Stay active on both work screens.</span></li>
+            </ul>
+            <div class="menu-actions"><button class="primary-button" id="start-button" type="button">START CLASS</button><span class="menu-note">Tip: idle code looks suspicious.</span></div>
+          </div>
+        </div>
+
+        <div class="overlay" id="result-screen" hidden>
+          <div class="menu-card">
+            <span class="result-badge" id="result-badge">CAUGHT BY EL TEACH</span>
+            <h2 id="result-title">Caught by El Teach!</h2>
+            <p id="result-copy">One of the fun screens was still showing.</p>
+            <div class="result-score"><span id="final-score">0</span> <small>FUN POINTS</small></div>
+            <div class="menu-actions"><button class="primary-button" id="replay-button" type="button">PLAY AGAIN</button><span class="menu-note" id="best-note">Beat your high score.</span></div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="page-foot"><span>NO INSTALL. NO ASSETS. JUST ONE HTML FILE.</span><span>LOOK BUSY. CODE FAST. 👀</span></footer>
+    </main>
+
+    <script>
+      (() => {
+        "use strict";
+
+        const HIGH_SCORE_KEY = "vibe-coder-el-teach-high-score";
+        const WALK_DURATION = 6400;
+        const $ = (selector) => document.querySelector(selector);
+        const room = $("#room");
+        const ui = {
+          score: $("#score"),
+          highScore: $("#high-score"),
+          statusLine: $("#status-line"),
+          statusIcon: $("#status-icon"),
+          statusTitle: $("#status-title"),
+          statusMessage: $("#status-message"),
+          dangerFill: $("#danger-fill"),
+          dangerMeter: $("#danger-meter"),
+          dangerText: $("#danger-text"),
+          storageNote: $("#storage-note"),
+          leftGame: $("#left-game"),
+          leftCode: $("#left-code"),
+          rightYoutube: $("#right-youtube"),
+          rightTeams: $("#right-teams"),
+          leftMonitor: $("#left-monitor"),
+          rightMonitor: $("#right-monitor"),
+          leftToggle: $("#left-toggle"),
+          rightToggle: $("#right-toggle"),
+          leftToggleLabel: $("#left-toggle-label"),
+          rightToggleLabel: $("#right-toggle-label"),
+          lookButton: $("#look-button"),
+          startScreen: $("#start-screen"),
+          resultScreen: $("#result-screen"),
+          resultBadge: $("#result-badge"),
+          resultTitle: $("#result-title"),
+          resultCopy: $("#result-copy"),
+          finalScore: $("#final-score"),
+          bestNote: $("#best-note"),
+          lookPanel: $("#look-panel"),
+          lookMessage: $("#look-message"),
+          typedOutput: $("#typed-output"),
+          typingCount: $("#typing-count"),
+          ytProgress: $("#yt-progress"),
+          ytVideo: $("#yt-video"),
+          ytArt: $("#yt-art"),
+          ytCaption: $("#yt-caption"),
+          ytViews: $("#yt-views"),
+          blastButton: $("#blast-button"),
+          skipVideo: $("#skip-video"),
+          soundButton: $("#sound-button"),
+          soundIcon: $("#sound-icon"),
+          soundLabel: $("#sound-label"),
+        };
+
+        let highScore = 0;
+        let storageAvailable = true;
+        try {
+          highScore = Math.max(0, Number(localStorage.getItem(HIGH_SCORE_KEY)) || 0);
+        } catch (error) {
+          storageAvailable = false;
+          ui.storageNote.textContent = "High score storage is blocked in this browser.";
+        }
+
+        const state = {
+          running: false,
+          score: 0,
+          left: "game",
+          right: "youtube",
+          teacher: "patrol",
+          soundOn: true,
+          audio: null,
+          suspicion: 0,
+          lastTypingAt: -Infinity,
+          typedChars: 0,
+          codeBuffer: "",
+          lastFrame: 0,
+          nextApproachAt: 0,
+          approachStartedAt: 0,
+          inspectUntil: 0,
+          approvalUntil: 0,
+          nextFootstepAt: 0,
+          lookUntil: 0,
+          videoProgress: 0,
+          videoElapsed: 0,
+          videoIndex: 0,
+          scoreFraction: 0,
+        };
+
+        const videos = [
+          { art: "🪐", caption: "I built a tiny game in IT class...", views: "42K views · 2 min ago" },
+          { art: "🧪", caption: "3 coding tricks that feel like cheating", views: "18K views · 5 min ago" },
+          { art: "👾", caption: "This space runner gets impossible fast", views: "91K views · 1 min ago" },
+        ];
+
+        function setStatus(title, message, tone = "normal", icon = "●") {
+          ui.statusTitle.textContent = title;
+          ui.statusMessage.textContent = message;
+          ui.statusLine.dataset.tone = tone;
+          ui.statusIcon.textContent = icon;
+        }
+
+        function updateHud() {
+          const visibleScore = Math.floor(state.score);
+          ui.score.textContent = String(visibleScore);
+          ui.highScore.textContent = String(highScore);
+          if (visibleScore > highScore) {
+            highScore = visibleScore;
+            ui.highScore.textContent = String(highScore);
+            if (storageAvailable) {
+              try {
+                localStorage.setItem(HIGH_SCORE_KEY, String(highScore));
+              } catch (error) {
+                storageAvailable = false;
+                ui.storageNote.textContent = "High score could not be saved; it will reset when you close this page.";
+              }
+            }
+          }
+        }
+
+        function addScore(amount) {
+          if (!state.running) return;
+          state.score += amount;
+          updateHud();
+        }
+
+        function setModes() {
+          ui.leftGame.hidden = state.left !== "game";
+          ui.leftCode.hidden = state.left !== "code";
+          ui.rightYoutube.hidden = state.right !== "youtube";
+          ui.rightTeams.hidden = state.right !== "teams";
+          room.dataset.left = state.left;
+          room.dataset.right = state.right;
+          ui.leftToggleLabel.textContent = `Left: ${state.left === "game" ? "Game" : "VS Code"}`;
+          ui.rightToggleLabel.textContent = `Right: ${state.right === "youtube" ? "YouTube" : "Teams"}`;
+        }
+
+        function flashMonitor(monitor) {
+          monitor.classList.remove("is-switching");
+          void monitor.offsetWidth;
+          monitor.classList.add("is-switching");
+          window.setTimeout(() => monitor.classList.remove("is-switching"), 220);
+        }
+
+        function isWorking() {
+          return state.left === "code" && state.right === "teams";
+        }
+
+        function setTeacher(mode) {
+          state.teacher = mode;
+          room.dataset.teacher = mode;
+          $("#teacher").setAttribute("aria-hidden", mode === "patrol" ? "true" : "false");
+        }
+
+        function beginAudio() {
+          if (!state.soundOn || state.audio) return;
+          const AudioContextType = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextType) {
+            ui.storageNote.textContent = "Footstep audio is unavailable; visual danger cues still work.";
+            ui.soundButton.setAttribute("aria-pressed", "false");
+            state.soundOn = false;
+            return;
+          }
+          try {
+            state.audio = new AudioContextType();
+            state.audio.resume().catch(() => {
+              ui.storageNote.textContent = "Footstep audio was blocked; visual danger cues still work.";
+              state.soundOn = false;
+              ui.soundButton.setAttribute("aria-pressed", "false");
+            });
+          } catch (error) {
+            ui.storageNote.textContent = "Footstep audio could not start; visual danger cues still work.";
+            state.soundOn = false;
+            ui.soundButton.setAttribute("aria-pressed", "false");
+          }
+        }
+
+        function footstep(progress) {
+          if (!state.soundOn || !state.audio) return;
+          const now = state.audio.currentTime;
+          const oscillator = state.audio.createOscillator();
+          const gain = state.audio.createGain();
+          oscillator.type = "triangle";
+          oscillator.frequency.setValueAtTime(54 + progress * 18, now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(0.018 + progress * 0.045, now + 0.018);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.17);
+          oscillator.connect(gain);
+          gain.connect(state.audio.destination);
+          oscillator.start(now);
+          oscillator.stop(now + 0.18);
+        }
+
+        function startGame() {
+          state.running = true;
+          state.score = 0;
+          state.left = "game";
+          state.right = "youtube";
+          state.teacher = "patrol";
+          state.suspicion = 0;
+          state.lastTypingAt = -Infinity;
+          state.typedChars = 0;
+          state.codeBuffer = "";
+          state.videoProgress = 0;
+          state.videoElapsed = 0;
+          state.videoIndex = 0;
+          state.scoreFraction = 0;
+          const now = performance.now();
+          state.lastFrame = now;
+          state.nextApproachAt = now + 8500 + Math.random() * 5000;
+          state.nextFootstepAt = now + 2000;
+          state.lookUntil = 0;
+          ui.typedOutput.textContent = "";
+          ui.typingCount.textContent = "READY";
+          ui.ytProgress.style.width = "0%";
+          ui.startScreen.hidden = true;
+          ui.resultScreen.hidden = true;
+          ui.lookPanel.hidden = true;
+          ui.leftToggle.disabled = false;
+          ui.rightToggle.disabled = false;
+          ui.lookButton.disabled = false;
+          setModes();
+          setTeacher("patrol");
+          setStatus("Class is in session.", "Your desk is ready. Keep both eyes on the room.", "normal", "●");
+          beginAudio();
+          updateHud();
+          requestAnimationFrame(gameLoop);
+        }
+
+        function finishGame(caught, message) {
+          if (!state.running) return;
+          state.running = false;
+          setTeacher(caught ? "inspect" : "patrol");
+          ui.finalScore.textContent = String(Math.floor(state.score));
+          ui.resultBadge.textContent = caught ? "CAUGHT BY EL TEACH" : "STEALTH BONUS";
+          ui.resultBadge.classList.toggle("good", !caught);
+          ui.resultTitle.textContent = caught ? "Caught by El Teach!" : "El Teach approves.";
+          ui.resultCopy.textContent = message;
+          ui.bestNote.textContent = Math.floor(state.score) >= highScore
+            ? "New high score. Nice work."
+            : `Best score: ${highScore}`;
+          ui.resultScreen.hidden = false;
+          ui.leftToggle.disabled = true;
+          ui.rightToggle.disabled = true;
+          ui.lookButton.disabled = true;
+          if (caught) {
+            setStatus("Caught by El Teach!", message, "danger", "!");
+          }
+        }
+
+        function catchPlayer(reason) {
+          finishGame(true, reason || "A fun screen was still on when he inspected.");
+        }
+
+        function approvePlayer() {
+          if (!state.running) return;
+          state.suspicion = 0;
+          setTeacher("approval");
+          state.approvalUntil = performance.now() + 2100;
+          state.nextFootstepAt = Infinity;
+          addScore(35);
+          setStatus("El Teach nods and walks away.", "Both monitors look like work. Stealth bonus +35!", "good", "✓");
+        }
+
+        function inspectMonitors(now) {
+          if (!isWorking()) {
+            catchPlayer("He saw Byte Blaster or YouTube on your monitors.");
+            return;
+          }
+          if (now - state.lastTypingAt < 1500) {
+            approvePlayer();
+            return;
+          }
+          state.teacher = "suspicious";
+          room.dataset.teacher = "suspicious";
+          state.inspectUntil = now + 3300 + Math.min(2600, state.suspicion * 22);
+          setStatus("He is checking if you're really working.", "Type in VS Code now, or he will linger until something looks off.", "danger", "!");
+        }
+
+        function toggleLeft() {
+          if (!state.running) return;
+          state.left = state.left === "game" ? "code" : "game";
+          setModes();
+          flashMonitor(ui.leftMonitor);
+          if (state.left === "code") {
+            ui.typedOutput.textContent = state.codeBuffer;
+          }
+          if ((state.teacher === "inspect" || state.teacher === "suspicious") && !isWorking()) {
+            catchPlayer("He noticed a fun screen while checking your desk.");
+          }
+        }
+
+        function toggleRight() {
+          if (!state.running) return;
+          state.right = state.right === "youtube" ? "teams" : "youtube";
+          setModes();
+          flashMonitor(ui.rightMonitor);
+          if ((state.teacher === "inspect" || state.teacher === "suspicious") && !isWorking()) {
+            catchPlayer("He noticed a fun screen while checking your desk.");
+          }
+        }
+
+        function lookBack() {
+          if (!state.running) return;
+          const messages = {
+            patrol: "The door is quiet. A shadow moves behind the frosted glass.",
+            approach: "El Teach is walking toward your desk. His footsteps are getting closer.",
+            inspect: "He is right behind you, looking at both monitors!",
+            suspicious: "He is lingering. Keep coding so it looks like real work.",
+            approval: "El Teach gives you a nod and heads back to the class.",
+          };
+          ui.lookMessage.textContent = messages[state.teacher] || messages.patrol;
+          ui.lookPanel.hidden = false;
+          room.dataset.looking = "true";
+          state.lookUntil = performance.now() + 1000;
+        }
+
+        function fakeType(key) {
+          if (!state.running || state.left !== "code") return;
+          const now = performance.now();
+          state.lastTypingAt = now;
+          state.typedChars += 1;
+          if (key === "Backspace") {
+            state.codeBuffer = state.codeBuffer.slice(0, -1);
+          } else if (key === "Enter") {
+            state.codeBuffer += "\n";
+          } else if (key.length === 1 && /^[a-z0-9_{}();.=+\- ]$/i.test(key)) {
+            state.codeBuffer += key;
+          }
+          if (state.codeBuffer.length > 420) state.codeBuffer = state.codeBuffer.slice(-300);
+          ui.typedOutput.textContent = state.codeBuffer;
+          ui.typingCount.textContent = `${state.typedChars} KEYSTROKES`;
+          if (state.teacher === "patrol") {
+            state.suspicion = Math.max(0, state.suspicion - 5);
+          }
+        }
+
+        function nextVideo() {
+          state.videoIndex = (state.videoIndex + 1) % videos.length;
+          state.videoElapsed = 0;
+          state.videoProgress = 0;
+          const video = videos[state.videoIndex];
+          ui.ytArt.textContent = video.art;
+          ui.ytCaption.textContent = video.caption;
+          ui.ytViews.textContent = video.views;
+          ui.ytVideo.dataset.scene = String(state.videoIndex);
+          ui.ytProgress.style.width = "0%";
+          if (state.running && state.right === "youtube") addScore(3);
+        }
+
+        function renderDanger(progress) {
+          const suspicionDanger = state.suspicion * .38;
+          const danger = Math.max(0, Math.min(100, Math.round(Math.max(progress * 100, suspicionDanger))));
+          ui.dangerFill.style.width = `${danger}%`;
+          ui.dangerMeter.setAttribute("aria-valuenow", String(danger));
+          if (state.teacher === "suspicious" || state.teacher === "inspect" || danger > 86) {
+            ui.dangerText.textContent = state.teacher === "suspicious" ? "SUSPICIOUS" : "AT YOUR DESK";
+          } else if (state.teacher === "approach" || danger > 25) {
+            ui.dangerText.textContent = danger > 68 ? "VERY CLOSE" : "APPROACHING";
+          } else if (state.teacher === "approval") {
+            ui.dangerText.textContent = "WALKING OFF";
+          } else {
+            ui.dangerText.textContent = danger > 10 ? "IN THE ROOM" : "DISTANT";
+          }
+        }
+
+        function gameLoop(now) {
+          if (!state.running) return;
+          const dt = Math.min(.25, Math.max(0, (now - state.lastFrame) / 1000));
+          state.lastFrame = now;
+
+          if (state.left === "game") state.scoreFraction += dt * 1.15;
+          if (state.right === "youtube") {
+            state.scoreFraction += dt * .7;
+            state.videoElapsed += dt;
+            state.videoProgress += dt * 3.2;
+            if (state.videoElapsed >= 11) {
+              state.videoElapsed = 0;
+              addScore(8);
+              nextVideo();
+            }
+            ui.ytProgress.style.width = `${Math.min(100, state.videoProgress)}%`;
+            if (state.videoProgress >= 100) state.videoProgress = 0;
+          }
+          if (state.scoreFraction >= 1) {
+            const passivePoints = Math.floor(state.scoreFraction);
+            state.scoreFraction -= passivePoints;
+            addScore(passivePoints);
+          }
+
+          if (state.teacher === "patrol") {
+            if (isWorking() && now - state.lastTypingAt > 1800) {
+              state.suspicion = Math.min(100, state.suspicion + dt * 4.5);
+            } else if (now - state.lastTypingAt <= 1800) {
+              state.suspicion = Math.max(0, state.suspicion - dt * 8);
+            }
+            if (now >= state.nextApproachAt) {
+              state.teacher = "approach";
+              state.approachStartedAt = now;
+              state.nextFootstepAt = now + 250;
+              setTeacher("approach");
+              setStatus("Footsteps behind the desk.", "El Teach is walking over. Check both screens and keep typing.", "danger", "!");
+            }
+          }
+
+          let approachProgress = 0;
+          if (state.teacher === "approach") {
+            approachProgress = Math.min(1, (now - state.approachStartedAt) / WALK_DURATION);
+            const stepGap = 1100 - approachProgress * 480;
+            if (now >= state.nextFootstepAt) {
+              footstep(approachProgress);
+              state.nextFootstepAt = now + stepGap;
+            }
+            if (isWorking() && now - state.lastTypingAt > 1800) {
+              state.suspicion = Math.min(100, state.suspicion + dt * 6);
+            }
+            if (approachProgress >= 1) {
+              state.teacher = "inspect";
+              room.dataset.teacher = "inspect";
+              inspectMonitors(now);
+            }
+          } else if (state.teacher === "inspect") {
+            if (!isWorking()) {
+              catchPlayer("He saw a game or video as soon as he reached your desk.");
+            } else if (now - state.lastTypingAt < 1500) {
+              approvePlayer();
+            }
+          } else if (state.teacher === "suspicious") {
+            if (!isWorking()) {
+              catchPlayer("He caught the fun screen while waiting for you to work.");
+            } else if (now - state.lastTypingAt < 1400) {
+              approvePlayer();
+            } else if (now >= state.inspectUntil) {
+              catchPlayer("He waited, but you never started typing.");
+            }
+          } else if (state.teacher === "approval" && now >= state.approvalUntil) {
+            state.teacher = "patrol";
+            room.dataset.teacher = "patrol";
+            state.nextApproachAt = now + 9000 + Math.random() * 7000;
+            state.nextFootstepAt = now + 1800;
+            setStatus("Back to his patrol.", "Nice save. The room is quiet again... for now.", "good", "✓");
+          }
+
+          if (state.lookUntil && now >= state.lookUntil) {
+            state.lookUntil = 0;
+            ui.lookPanel.hidden = true;
+            room.dataset.looking = "false";
+          }
+
+          const dangerProgress = state.teacher === "approach" ? approachProgress : (state.teacher === "inspect" ? 1 : 0);
+          renderDanger(dangerProgress);
+          updateHud();
+          requestAnimationFrame(gameLoop);
+        }
+
+        document.addEventListener("keydown", (event) => {
+          const key = event.key.toLowerCase();
+          if (!state.running) return;
+          if (key === "tab" || key === "1") {
+            event.preventDefault();
+            toggleLeft();
+          } else if (key === "2" || key === "q") {
+            event.preventDefault();
+            toggleRight();
+          } else if (key === " " || key === "a" || key === "d") {
+            event.preventDefault();
+            lookBack();
+          } else if (state.left === "code" && (/^[a-z]$/i.test(event.key) || key === "backspace" || key === "enter")) {
+            if (key === "enter") event.preventDefault();
+            fakeType(key === "backspace" ? "Backspace" : key === "enter" ? "Enter" : event.key);
+          }
+        });
+
+        $("#start-button").addEventListener("click", startGame);
+        $("#replay-button").addEventListener("click", startGame);
+        ui.leftToggle.addEventListener("click", toggleLeft);
+        ui.rightToggle.addEventListener("click", toggleRight);
+        ui.lookButton.addEventListener("click", lookBack);
+        ui.blastButton.addEventListener("click", () => {
+          if (!state.running || state.left !== "game") return;
+          addScore(5);
+          $("#game-world").animate([{ transform: "scale(1)" }, { transform: "scale(.97)" }, { transform: "scale(1)" }], { duration: 180 });
+        });
+        ui.skipVideo.addEventListener("click", nextVideo);
+        ui.soundButton.addEventListener("click", () => {
+          state.soundOn = !state.soundOn;
+          ui.soundButton.setAttribute("aria-pressed", String(state.soundOn));
+          ui.soundIcon.textContent = state.soundOn ? "♫" : "♪";
+          ui.soundLabel.textContent = state.soundOn ? "SOUND" : "MUTED";
+          if (state.soundOn) beginAudio();
+        });
+
+        setModes();
+        ui.highScore.textContent = String(highScore);
+        if (!storageAvailable && !ui.storageNote.textContent) {
+          ui.storageNote.textContent = "High score storage is blocked in this browser.";
+        }
+      })();
+    </script>
+  </body>
+</html>
